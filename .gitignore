@@ -1,0 +1,16 @@
+# Dependency directories
+node_modules/
+
+# Local databases
+*.db
+*.db-journal
+*.db-wal
+
+# Log files
+*.log
+
+# Local environment variables
+.env
+
+# Zipped archive
+last-mile-delivery-tracker.zip

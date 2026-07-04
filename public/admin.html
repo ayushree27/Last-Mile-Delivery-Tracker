@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - Last-Mile Delivery Tracker</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <div class="logo-icon">👑</div>
+      <span>LastMile Admin</span>
+    </div>
+    <div class="nav-user">
+      <div class="nav-user-info">
+        <span id="header-user-name" class="user-name">Loading...</span>
+        <span id="header-user-role" class="user-role">Administrator</span>
+      </div>
+      <button class="btn btn-secondary" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="dashboard-container">
+    <div class="sidebar">
+      <div id="side-orders" class="sidebar-link active" onclick="switchSection('orders')">📦 All Orders</div>
+      <div id="side-zones" class="sidebar-link" onclick="switchSection('zones')">🗺️ Zones & Areas</div>
+      <div id="side-rates" class="sidebar-link" onclick="switchSection('rates')">💰 Rate Cards</div>
+      <div id="side-agents" class="sidebar-link" onclick="switchSection('agents')">🚴 Delivery Agents</div>
+    </div>
+
+    <div class="main-content">
+      <!-- ==================== ORDERS SECTION ==================== -->
+      <section id="section-orders">
+        <div class="page-header">
+          <h1 class="page-title">Manage Delivery Orders</h1>
+        </div>
+
+        <div class="filter-bar">
+          <select id="filter-status" class="filter-select" onchange="loadAllOrders()">
+            <option value="">Filter by Status</option>
+            <option value="Pending Assignment">Pending Assignment</option>
+            <option value="Picked Up">Picked Up</option>
+            <option value="In Transit">In Transit</option>
+            <option value="Out for Delivery">Out for Delivery</option>
+            <option value="Delivered">Delivered</option>
+            <option value="Failed">Failed</option>
+            <option value="Rescheduled">Rescheduled</option>
+          </select>
+
+          <select id="filter-zone" class="filter-select" onchange="loadAllOrders()">
+            <option value="">Filter by Zone</option>
+          </select>
+
+          <select id="filter-agent" class="filter-select" onchange="loadAllOrders()">
+            <option value="">Filter by Agent</option>
+          </select>
+        </div>
+
+        <div class="glass-panel mb-20" style="padding: 24px;">
+          <div class="table-container">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>Tracking No</th>
+                  <th>Customer</th>
+                  <th>Route (Zones)</th>
+                  <th>Charge</th>
+                  <th>Assigned Agent</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-orders-list">
+                <tr>
+                  <td colspan="7" style="text-align: center; color: var(--text-muted);">Loading orders...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ZONES SECTION ==================== -->
+      <section id="section-zones" style="display: none;">
+        <div class="page-header">
+          <h1 class="page-title">Zones & Service Areas Mapping</h1>
+        </div>
+
+        <div class="content-grid">
+          <!-- Zone configuration list -->
+          <div class="glass-panel" style="padding: 24px;">
+            <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 20px; color: var(--accent);">Active Delivery Zones</h2>
+            <div id="admin-zones-list">
+              <!-- Dynamically populated zones and their areas -->
+            </div>
+          </div>
+
+          <!-- Add Zone / Area form -->
+          <div style="display: flex; flex-direction: column; gap: 20px;">
+            <div class="glass-panel" style="padding: 24px;">
+              <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 20px; color: var(--accent);">Create New Zone</h2>
+              <form id="create-zone-form" onsubmit="createZone(event)">
+                <div class="form-group">
+                  <label class="form-label">Zone Name</label>
+                  <input type="text" id="zone-name" class="form-input" placeholder="e.g. Zone D" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Description</label>
+                  <input type="text" id="zone-desc" class="form-input" placeholder="e.g. North West Region">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Add Zone</button>
+              </form>
+            </div>
+
+            <div class="glass-panel" style="padding: 24px;">
+              <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 20px; color: var(--accent);">Map Service Area (ZIP Code)</h2>
+              <form id="create-area-form" onsubmit="createArea(event)">
+                <div class="form-group">
+                  <label class="form-label">Zip Code</label>
+                  <input type="text" id="area-zip" class="form-input" placeholder="e.g. 110001" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Area Name</label>
+                  <input type="text" id="area-name" class="form-input" placeholder="e.g. Connaught Place" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Target Zone</label>
+                  <select id="area-zone-id" class="form-input" required>
+                    <option value="">Select Zone</option>
+                  </select>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">Latitude</label>
+                    <input type="number" step="0.0001" id="area-lat" class="form-input" placeholder="28.6304" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Longitude</label>
+                    <input type="number" step="0.0001" id="area-lng" class="form-input" placeholder="77.2177" required>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Map Area</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RATES SECTION ==================== -->
+      <section id="section-rates" style="display: none;">
+        <div class="page-header">
+          <h1 class="page-title">Configure Delivery Rate Cards</h1>
+        </div>
+
+        <div class="glass-panel mb-20" style="padding: 24px;">
+          <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 20px; color: var(--accent);">Rate Matrix (No Hardcoding)</h2>
+          <div class="table-container">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>Order Type</th>
+                  <th>Route Scope</th>
+                  <th>Base Weight (kg)</th>
+                  <th>Base Price</th>
+                  <th>Excess / kg</th>
+                  <th>COD Surcharge</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-rates-list">
+                <!-- Loaded from API -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== AGENTS SECTION ==================== -->
+      <section id="section-agents" style="display: none;">
+        <div class="page-header">
+          <h1 class="page-title">Delivery Agents Status & Locations</h1>
+        </div>
+
+        <div class="glass-panel mb-20" style="padding: 24px;">
+          <div class="table-container">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>Agent Name</th>
+                  <th>Email</th>
+                  <th>Current Lat/Lng</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="admin-agents-list">
+                <!-- Loaded from API -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Debug Console Output -->
+      <div class="debug-console">
+        <div class="debug-header">
+          <div class="debug-title">
+            <span class="debug-indicator"></span>
+            <span>Console Log / Real-time Admin Notifications (Email & SMS Output)</span>
+          </div>
+        </div>
+        <div id="debug-logs" class="debug-logs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Order Management (Manual Assign / Override Status) -->
+  <div id="order-modal" class="modal-overlay">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <h3 id="modal-order-number">Manage Order: TRKxxxx</h3>
+        <button class="modal-close" onclick="closeModal()">×</button>
+      </div>
+
+      <div class="form-group" style="background:rgba(0,0,0,0.15); padding:12px; border-radius: var(--radius-sm); margin-bottom: 20px;">
+        <p style="font-size:13px; color:var(--text-secondary); margin-bottom: 4px;">Pickup Address:</p>
+        <p id="modal-pickup-desc" style="font-size:14px; font-weight:600; color:white;"></p>
+        <p style="font-size:13px; color:var(--text-secondary); margin-top:8px; margin-bottom: 4px;">Drop Address:</p>
+        <p id="modal-drop-desc" style="font-size:14px; font-weight:600; color:white;"></p>
+      </div>
+
+      <!-- Action 1: Manual/Auto Assignment -->
+      <div style="border-bottom: 1px solid var(--panel-border); padding-bottom: 20px; margin-bottom: 20px;">
+        <h4 style="font-size: 14px; font-weight: bold; color: var(--accent); margin-bottom: 10px;">Agent Assignment</h4>
+        <div class="form-row" style="align-items: flex-end;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Assign Agent Manually</label>
+            <select id="modal-assign-agent-id" class="form-input">
+              <option value="">Select Agent</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="assignAgentManually()">Assign</button>
+        </div>
+        <div style="margin-top: 15px; text-align: center;">
+          <span style="font-size:12px; color:var(--text-muted);">OR</span>
+        </div>
+        <button class="btn btn-secondary mt-20" style="width: 100%; border-color: var(--accent);" onclick="triggerAutoAssignment()">⚡ Trigger Nearest-Agent Auto-Assignment</button>
+      </div>
+
+      <!-- Action 2: Status Override -->
+      <div>
+        <h4 style="font-size: 14px; font-weight: bold; color: var(--accent); margin-bottom: 10px;">Status Override</h4>
+        <div class="form-group">
+          <label class="form-label">Set Status State</label>
+          <select id="modal-override-status" class="form-input">
+            <option value="Pending Assignment">Pending Assignment</option>
+            <option value="Picked Up">Picked Up</option>
+            <option value="In Transit">In Transit</option>
+            <option value="Out for Delivery">Out for Delivery</option>
+            <option value="Delivered">Delivered</option>
+            <option value="Failed">Failed</option>
+            <option value="Rescheduled">Rescheduled</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Audit Notes / Comments</label>
+          <input type="text" id="modal-override-notes" class="form-input" placeholder="e.g. Custom Admin adjustment override">
+        </div>
+        <button class="btn btn-danger" style="width:100%;" onclick="overrideStatus()">Override Order Status</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Rate Card Editor -->
+  <div id="rate-modal" class="modal-overlay">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <h3>Edit Rate Card</h3>
+        <button class="modal-close" onclick="closeRateModal()">×</button>
+      </div>
+      <form id="edit-rate-form" onsubmit="saveRateCard(e)">
+        <input type="hidden" id="rate-card-id">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Base Weight (kg)</label>
+            <input type="number" step="0.1" id="rate-base-weight" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Base Rate (₹)</label>
+            <input type="number" step="0.01" id="rate-base-price" class="form-input" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Excess Weight / kg (₹)</label>
+            <input type="number" step="0.01" id="rate-excess-price" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">COD Surcharge (₹)</label>
+            <input type="number" step="0.01" id="rate-cod-surcharge" class="form-input" required>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary mt-20" style="width: 100%;" onclick="submitRateCardUpdate()">Save Rate Card</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    checkAuthAndRedirect();
+    setupHeader();
+
+    let allZones = [];
+    let allAgents = [];
+    let selectedOrder = null;
+
+    // Switch Dashboard view section
+    function switchSection(secId) {
+      document.getElementById('section-orders').style.display = 'none';
+      document.getElementById('section-zones').style.display = 'none';
+      document.getElementById('section-rates').style.display = 'none';
+      document.getElementById('section-agents').style.display = 'none';
+
+      document.getElementById('side-orders').classList.remove('active');
+      document.getElementById('side-zones').classList.remove('active');
+      document.getElementById('side-rates').classList.remove('active');
+      document.getElementById('side-agents').classList.remove('active');
+
+      document.getElementById(`section-${secId}`).style.display = 'block';
+      document.getElementById(`side-${secId}`).classList.add('active');
+
+      if (secId === 'orders') loadAllOrders();
+      if (secId === 'zones') loadZones();
+      if (secId === 'rates') loadRates();
+      if (secId === 'agents') loadAgents();
+    }
+
+    // Load Orders List
+    async function loadAllOrders() {
+      const status = document.getElementById('filter-status').value;
+      const zoneId = document.getElementById('filter-zone').value;
+      const agentId = document.getElementById('filter-agent').value;
+
+      try {
+        const queryParams = new URLSearchParams();
+        if (status) queryParams.append('status', status);
+        if (zoneId) queryParams.append('zoneId', zoneId);
+        if (agentId) queryParams.append('agentId', agentId);
+
+        const orders = await apiFetch(`/api/admin/orders?${queryParams.toString()}`);
+        const tbody = document.getElementById('admin-orders-list');
+        tbody.innerHTML = '';
+
+        if (orders.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted);">No matching orders found.</td></tr>';
+          return;
+        }
+
+        orders.forEach(order => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td><strong class="text-accent">${order.tracking_number}</strong></td>
+            <td><span style="font-size:13px; color:var(--text-secondary);">${order.customer_name}</span></td>
+            <td>
+              <span style="font-size:12px; font-weight:600;">${order.pickup_zone_name || 'N/A'}</span> ➔ 
+              <span style="font-size:12px; font-weight:600;">${order.drop_zone_name || 'N/A'}</span>
+            </td>
+            <td>₹${order.total_charge.toFixed(2)}</td>
+            <td><span style="font-size:13px;">${order.agent_name || '<em style="color:var(--text-muted);">None</em>'}</span></td>
+            <td><span class="status-pill status-${order.status.toLowerCase().replace(/ /g, '-')}">${order.status}</span></td>
+            <td><button class="btn btn-secondary" style="padding: 6px 12px; font-size:12px;" onclick="openOrderModal(${JSON.stringify(order).replace(/"/g, '&quot;')})">Manage</button></td>
+          `;
+          tbody.appendChild(row);
+        });
+
+      } catch (err) {
+        console.error("Failed to load admin orders:", err);
+      }
+    }
+
+    // Modal controls for Order settings
+    function openOrderModal(order) {
+      selectedOrder = order;
+      document.getElementById('modal-order-number').textContent = `Manage Order: ${order.tracking_number}`;
+      document.getElementById('modal-pickup-desc').textContent = `${order.pickup_address} (${order.pickup_zip})`;
+      document.getElementById('modal-drop-desc').textContent = `${order.drop_address} (${order.drop_zip})`;
+      
+      document.getElementById('modal-assign-agent-id').value = order.assigned_agent_id || '';
+      document.getElementById('modal-override-status').value = order.status;
+      document.getElementById('modal-override-notes').value = '';
+
+      document.getElementById('order-modal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('order-modal').classList.remove('active');
+    }
+
+    // Manual Agent Assignment Submit
+    async function assignAgentManually() {
+      const agentId = document.getElementById('modal-assign-agent-id').value;
+      if (!agentId) {
+        alert("Please select an agent.");
+        return;
+      }
+
+      try {
+        const res = await apiFetch('/api/admin/orders/assign', {
+          method: 'POST',
+          body: JSON.stringify({ orderId: selectedOrder.id, agentId })
+        });
+        alert(res.message);
+        closeModal();
+        loadAllOrders();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // Auto assignment trigger
+    async function triggerAutoAssignment() {
+      try {
+        const res = await apiFetch('/api/admin/orders/auto-assign', {
+          method: 'POST',
+          body: JSON.stringify({ orderId: selectedOrder.id })
+        });
+        alert(`${res.message} Assigned to: ${res.agent.name}`);
+        closeModal();
+        loadAllOrders();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // Override Order Status
+    async function overrideStatus() {
+      const status = document.getElementById('modal-override-status').value;
+      const notes = document.getElementById('modal-override-notes').value;
+
+      try {
+        const res = await apiFetch('/api/admin/orders/override', {
+          method: 'POST',
+          body: JSON.stringify({ orderId: selectedOrder.id, status, notes })
+        });
+        alert(res.message);
+        closeModal();
+        loadAllOrders();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // Load zones
+    async function loadZones() {
+      try {
+        allZones = await apiFetch('/api/admin/zones');
+        const selectZone = document.getElementById('area-zone-id');
+        const filterSelectZone = document.getElementById('filter-zone');
+        
+        selectZone.innerHTML = '<option value="">Select Zone</option>';
+        filterSelectZone.innerHTML = '<option value="">Filter by Zone</option>';
+        
+        const listDiv = document.getElementById('admin-zones-list');
+        listDiv.innerHTML = '';
+
+        allZones.forEach(zone => {
+          // Dropdowns
+          const opt = `<option value="${zone.id}">${zone.name}</option>`;
+          selectZone.innerHTML += opt;
+          filterSelectZone.innerHTML += opt;
+
+          // Card List View
+          const card = document.createElement('div');
+          card.style.background = 'rgba(0,0,0,0.15)';
+          card.style.padding = '18px';
+          card.style.borderRadius = 'var(--radius-sm)';
+          card.style.marginBottom = '15px';
+          card.style.border = '1px solid var(--panel-border)';
+          
+          let areasStr = zone.areas.map(a => `<span class="status-pill btn-secondary" style="margin-right: 6px; font-weight: normal;">${a.zip_code} (${a.area_name})</span>`).join('');
+          if (!areasStr) areasStr = '<em style="color:var(--text-muted);">No areas mapped to this zone</em>';
+
+          card.innerHTML = `
+            <div style="font-weight: 700; font-size: 15px; margin-bottom: 4px; display:flex; justify-content:space-between;">
+              <span>🗺️ ${zone.name}</span>
+              <span style="font-size:12px; font-weight:normal; color:var(--accent);">${zone.description || ''}</span>
+            </div>
+            <div style="margin-top: 10px;">${areasStr}</div>
+          `;
+          listDiv.appendChild(card);
+        });
+
+      } catch (err) {
+        console.error("Failed to load zones:", err);
+      }
+    }
+
+    async function createZone(e) {
+      e.preventDefault();
+      const name = document.getElementById('zone-name').value;
+      const description = document.getElementById('zone-desc').value;
+
+      try {
+        await apiFetch('/api/admin/zones', {
+          method: 'POST',
+          body: JSON.stringify({ name, description })
+        });
+        document.getElementById('create-zone-form').reset();
+        loadZones();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function createArea(e) {
+      e.preventDefault();
+      const zipCode = document.getElementById('area-zip').value;
+      const areaName = document.getElementById('area-name').value;
+      const zoneId = document.getElementById('area-zone-id').value;
+      const latitude = document.getElementById('area-lat').value;
+      const longitude = document.getElementById('area-lng').value;
+
+      try {
+        await apiFetch('/api/admin/areas', {
+          method: 'POST',
+          body: JSON.stringify({ zipCode, areaName, zoneId, latitude, longitude })
+        });
+        document.getElementById('create-area-form').reset();
+        loadZones();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // Load Rates Cards
+    async function loadRates() {
+      try {
+        const rates = await apiFetch('/api/admin/rates');
+        const tbody = document.getElementById('admin-rates-list');
+        tbody.innerHTML = '';
+
+        rates.forEach(rate => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td><strong>${rate.order_type}</strong></td>
+            <td><span class="status-pill btn-secondary">${rate.is_inter_zone ? 'Inter-Zone (Different)' : 'Intra-Zone (Same)'}</span></td>
+            <td>${rate.base_weight.toFixed(1)} kg</td>
+            <td>₹${rate.base_rate.toFixed(2)}</td>
+            <td>₹${rate.per_kg_excess_rate.toFixed(2)} / kg</td>
+            <td>₹${rate.cod_surcharge.toFixed(2)}</td>
+            <td>
+              <button class="btn btn-secondary" style="padding: 6px 12px; font-size:12px;" onclick="openRateModal(${JSON.stringify(rate).replace(/"/g, '&quot;')})">Edit</button>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+
+      } catch (err) {
+        console.error("Failed to load rates:", err);
+      }
+    }
+
+    function openRateModal(rate) {
+      document.getElementById('rate-card-id').value = rate.id;
+      document.getElementById('rate-base-weight').value = rate.base_weight;
+      document.getElementById('rate-base-price').value = rate.base_rate;
+      document.getElementById('rate-excess-price').value = rate.per_kg_excess_rate;
+      document.getElementById('rate-cod-surcharge').value = rate.cod_surcharge;
+
+      document.getElementById('rate-modal').classList.add('active');
+    }
+
+    function closeRateModal() {
+      document.getElementById('rate-modal').classList.remove('active');
+    }
+
+    async function submitRateCardUpdate() {
+      const id = document.getElementById('rate-card-id').value;
+      const baseWeight = document.getElementById('rate-base-weight').value;
+      const baseRate = document.getElementById('rate-base-price').value;
+      const perKgExcessRate = document.getElementById('rate-excess-price').value;
+      const codSurcharge = document.getElementById('rate-cod-surcharge').value;
+
+      try {
+        const res = await apiFetch(`/api/admin/rates/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ baseWeight, baseRate, perKgExcessRate, codSurcharge })
+        });
+        alert(res.message);
+        closeRateModal();
+        loadRates();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // Load agents list
+    async function loadAgents() {
+      try {
+        allAgents = await apiFetch('/api/admin/agents');
+        
+        // Populate filters dropdown
+        const filterAgent = document.getElementById('filter-agent');
+        filterAgent.innerHTML = '<option value="">Filter by Agent</option>';
+        allAgents.forEach(a => {
+          filterAgent.innerHTML += `<option value="${a.id}">${a.name}</option>`;
+          // Populate modal dropdown too
+          const modalSelect = document.getElementById('modal-assign-agent-id');
+          if (modalSelect && !Array.from(modalSelect.options).some(o => o.value == a.id)) {
+            modalSelect.innerHTML += `<option value="${a.id}">${a.name}</option>`;
+          }
+        });
+
+        const tbody = document.getElementById('admin-agents-list');
+        tbody.innerHTML = '';
+
+        if (allAgents.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No delivery agents found.</td></tr>';
+          return;
+        }
+
+        allAgents.forEach(agent => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td><strong>${agent.name}</strong></td>
+            <td><span style="font-size:13px; color:var(--text-secondary);">${agent.email}</span></td>
+            <td><span style="font-family: monospace; font-size:13px;">${agent.current_latitude.toFixed(4)}, ${agent.current_longitude.toFixed(4)}</span></td>
+            <td>
+              <span class="status-pill status-${agent.status === 'available' ? 'delivered' : (agent.status === 'busy' ? 'transit' : 'failed')}">${agent.status}</span>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+
+      } catch (err) {
+        console.error("Failed to load agents:", err);
+      }
+    }
+
+    // Startup Init
+    async function init() {
+      await loadZones();
+      await loadAgents();
+      await loadAllOrders();
+      initDebugConsole();
+    }
+
+    init();
+  </script>
+</body>
+</html>

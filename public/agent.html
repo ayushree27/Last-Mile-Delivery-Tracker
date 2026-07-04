@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agent Dashboard - Last-Mile Delivery Tracker</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🚴</div>
+      <span>LastMile Agent</span>
+    </div>
+    <div class="nav-user">
+      <div class="nav-user-info">
+        <span id="header-user-name" class="user-name">Loading...</span>
+        <span id="header-user-role" class="user-role">Agent</span>
+      </div>
+      <button class="btn btn-secondary" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="dashboard-container">
+    <div class="sidebar">
+      <div class="sidebar-link active">🚴 My Task Dashboard</div>
+      
+      <!-- Agent Status Simulator inside the sidebar for easy access -->
+      <div class="glass-panel" style="padding: 15px; margin-top: 30px; background: rgba(0,0,0,0.25);">
+        <h4 style="font-size: 13px; font-weight: bold; text-transform: uppercase; margin-bottom: 12px; color: var(--accent);">GPS Simulator</h4>
+        
+        <form id="agent-status-form" onsubmit="updateAgentStatus(event)">
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label class="form-label" style="font-size: 10px;">My Availability</label>
+            <select id="agent-status-select" class="form-input" style="padding: 8px 12px; font-size:13px;" required>
+              <option value="available">Available (Online)</option>
+              <option value="offline">Offline</option>
+              <option value="busy">Busy (In-Delivery)</option>
+            </select>
+          </div>
+          
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label class="form-label" style="font-size: 10px;">Simulated Latitude</label>
+            <input type="number" step="0.0001" id="agent-lat" class="form-input" style="padding: 8px 12px; font-size:13px;" required>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 15px;">
+            <label class="form-label" style="font-size: 10px;">Simulated Longitude</label>
+            <input type="number" step="0.0001" id="agent-lng" class="form-input" style="padding: 8px 12px; font-size:13px;" required>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%; padding: 8px; font-size:12px;">Update Status/GPS</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="page-header">
+        <h1 class="page-title">Assigned Deliveries</h1>
+      </div>
+
+      <div class="content-grid">
+        <!-- Main Column: Delivery task listing -->
+        <div class="glass-panel" style="padding: 24px;">
+          <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 20px;">My Assigned Queue</h2>
+          <div class="table-container">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>Tracking No</th>
+                  <th>Pickup</th>
+                  <th>Delivery Address</th>
+                  <th>Fee Type</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="agent-orders-list">
+                <tr>
+                  <td colspan="6" style="text-align: center; color: var(--text-muted);">No tasks assigned yet. Make sure your status is set to Available!</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right Column: Delivery Updates console -->
+        <div style="display: flex; flex-direction: column; gap: 30px;">
+          <!-- Action Panel -->
+          <div id="order-update-card" class="glass-panel" style="display: none; padding: 24px;">
+            <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 15px; color: var(--accent);">Update Delivery State</h2>
+            <div style="background: rgba(0,0,0,0.15); padding: 15px; border-radius: var(--radius-sm); margin-bottom: 20px; font-size:14px;">
+              <p style="margin-bottom: 5px;"><strong class="text-accent" id="active-order-trk">TRKxxxx</strong></p>
+              <p style="color:var(--text-secondary);"><span style="font-size:12px; font-weight:bold;">Pickup:</span> <span id="active-order-pickup"></span></p>
+              <p style="color:var(--text-secondary); margin-top:5px;"><span style="font-size:12px; font-weight:bold;">Drop:</span> <span id="active-order-drop"></span></p>
+            </div>
+
+            <form id="status-update-form" onsubmit="submitOrderStatusUpdate(event)">
+              <div class="form-group">
+                <label class="form-label">New Transition State</label>
+                <select id="new-order-status" class="form-input" onchange="toggleFailureInput()" required>
+                  <option value="Picked Up">Picked Up (At Warehouse/Store)</option>
+                  <option value="In Transit">In Transit (Shipping)</option>
+                  <option value="Out for Delivery">Out for Delivery (On-Route)</option>
+                  <option value="Delivered">Delivered (Handover completed)</option>
+                  <option value="Failed">Failed (Delivery Issue)</option>
+                </select>
+              </div>
+
+              <div id="failure-reason-group" class="form-group" style="display: none;">
+                <label class="form-label">Failure Reason</label>
+                <select id="failure-reason-select" class="form-input">
+                  <option value="Customer Unavailable / Door Locked">Customer Unavailable / Door Locked</option>
+                  <option value="Incorrect Address / ZIP Details">Incorrect Address / ZIP Details</option>
+                  <option value="Refused delivery / Cash not available">Refused delivery / Cash not available</option>
+                  <option value="Adverse Weather / Transport Issue">Adverse Weather / Transport Issue</option>
+                </select>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width: 100%;">Update Status</button>
+            </form>
+          </div>
+
+          <div id="no-task-selected-placeholder" class="glass-panel" style="padding: 40px; text-align: center; color: var(--text-muted);">
+            <div style="font-size: 40px; margin-bottom: 15px;">🚲</div>
+            <p>Select a delivery order from your queue list to update its tracking status.</p>
+          </div>
+        </div>
+
+        <!-- Debug logs -->
+        <div class="full-grid-col">
+          <div class="debug-console">
+            <div class="debug-header">
+              <div class="debug-title">
+                <span class="debug-indicator"></span>
+                <span>Console Log / Real-time Agent Notifications (Email & SMS Output)</span>
+              </div>
+            </div>
+            <div id="debug-logs" class="debug-logs"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    checkAuthAndRedirect();
+    setupHeader();
+
+    let selectedOrderId = null;
+
+    // Load agent profile coordinates and status
+    async function loadAgentStatus() {
+      try {
+        const agent = await apiFetch('/api/agent/status');
+        document.getElementById('agent-status-select').value = agent.status;
+        document.getElementById('agent-lat').value = agent.current_latitude;
+        document.getElementById('agent-lng').value = agent.current_longitude;
+      } catch (err) {
+        console.error("Failed to load agent profile status:", err);
+      }
+    }
+
+    // Submit agent profile status update
+    async function updateAgentStatus(e) {
+      e.preventDefault();
+      const status = document.getElementById('agent-status-select').value;
+      const latitude = document.getElementById('agent-lat').value;
+      const longitude = document.getElementById('agent-lng').value;
+
+      try {
+        const res = await apiFetch('/api/agent/status', {
+          method: 'PUT',
+          body: JSON.stringify({ status, latitude, longitude })
+        });
+        alert(res.message);
+        loadAgentStatus();
+        loadAssignedOrders();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // Load agent assigned orders
+    async function loadAssignedOrders() {
+      try {
+        const orders = await apiFetch('/api/agent/orders');
+        const tbody = document.getElementById('agent-orders-list');
+        tbody.innerHTML = '';
+
+        if (orders.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No assigned orders. Check if you are "Available" and online!</td></tr>';
+          return;
+        }
+
+        orders.forEach(order => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td><strong class="text-accent">${order.tracking_number}</strong></td>
+            <td><span style="font-size:12px;">${order.pickup_address}</span></td>
+            <td><span style="font-size:12px;">${order.drop_address}</span></td>
+            <td>${order.payment_type} (₹${order.total_charge.toFixed(2)})</td>
+            <td><span class="status-pill status-${order.status.toLowerCase().replace(/ /g, '-')}">${order.status}</span></td>
+            <td>
+              <button class="btn btn-secondary" style="padding: 6px 12px; font-size:12px;" onclick="openOrderUpdatePanel(${JSON.stringify(order).replace(/"/g, '&quot;')})">Update</button>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+
+      } catch (err) {
+        console.error("Failed to load agent orders:", err);
+      }
+    }
+
+    // Select order to update status
+    function openOrderUpdatePanel(order) {
+      selectedOrderId = order.id;
+      document.getElementById('no-task-selected-placeholder').style.display = 'none';
+      document.getElementById('order-update-card').style.display = 'block';
+
+      document.getElementById('active-order-trk').textContent = order.tracking_number;
+      document.getElementById('active-order-pickup').textContent = `${order.pickup_address} (${order.pickup_zip})`;
+      document.getElementById('active-order-drop').textContent = `${order.drop_address} (${order.drop_zip})`;
+
+      document.getElementById('new-order-status').value = order.status === 'Pending Assignment' ? 'Picked Up' : order.status;
+      toggleFailureInput();
+    }
+
+    function toggleFailureInput() {
+      const status = document.getElementById('new-order-status').value;
+      const group = document.getElementById('failure-reason-group');
+      if (status === 'Failed') {
+        group.style.display = 'block';
+      } else {
+        group.style.display = 'none';
+      }
+    }
+
+    // Submit Order status update
+    async function submitOrderStatusUpdate(e) {
+      e.preventDefault();
+      const status = document.getElementById('new-order-status').value;
+      const failureReason = status === 'Failed' ? document.getElementById('failure-reason-select').value : null;
+
+      try {
+        const res = await apiFetch(`/api/agent/orders/${selectedOrderId}/status`, {
+          method: 'PUT',
+          body: JSON.stringify({ status, failureReason })
+        });
+        
+        alert(res.message);
+        document.getElementById('order-update-card').style.display = 'none';
+        document.getElementById('no-task-selected-placeholder').style.display = 'block';
+        
+        await loadAssignedOrders();
+        await loadAgentStatus(); // GPS and availability sync
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // Startup Init
+    async function init() {
+      await loadAgentStatus();
+      await loadAssignedOrders();
+      initDebugConsole();
+    }
+
+    init();
+  </script>
+</body>
+</html>

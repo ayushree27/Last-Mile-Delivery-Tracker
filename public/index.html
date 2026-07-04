@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Last-Mile Delivery Tracker - Login</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-card glass-panel">
+      <div class="auth-header">
+        <div class="logo" style="justify-content: center; margin-bottom: 20px;">
+          <div class="logo-icon">🚚</div>
+          <span>LastMile Tracker</span>
+        </div>
+        <h1>Welcome Back</h1>
+        <p id="auth-subtitle">Sign in to manage your deliveries</p>
+      </div>
+
+      <div class="auth-tabs">
+        <div id="tab-login" class="auth-tab active" onclick="switchTab('login')">Login</div>
+        <div id="tab-register" class="auth-tab" onclick="switchTab('register')">Register</div>
+      </div>
+
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+        <!-- Register fields (hidden by default) -->
+        <div id="group-name" class="form-group" style="display: none;">
+          <label class="form-label" for="input-name">Full Name / Company Name</label>
+          <input type="text" id="input-name" class="form-input" placeholder="e.g. Acme Corp">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="input-email">Email Address</label>
+          <input type="email" id="input-email" class="form-input" placeholder="email@example.com" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="input-password">Password</label>
+          <input type="password" id="input-password" class="form-input" placeholder="••••••••" required>
+        </div>
+
+        <div id="error-message" class="text-danger" style="margin-bottom: 15px; font-size: 14px; text-align: left; display: none;"></div>
+        <div id="success-message" class="text-success" style="margin-bottom: 15px; font-size: 14px; text-align: left; display: none;"></div>
+
+        <button type="submit" id="btn-submit" class="btn btn-primary" style="width: 100%; height: 50px;">Sign In</button>
+      </form>
+
+      <!-- Quick Links for quick sandbox testing -->
+      <div style="margin-top: 30px; border-top: 1px solid var(--panel-border); padding-top: 15px;">
+        <label class="form-label" style="text-align: center;">Quick Sandbox Accounts</label>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px;">
+          <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 11px;" onclick="fillSandbox('admin@tracker.com', 'admin123')">Admin</button>
+          <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 11px;" onclick="fillSandbox('customer@tracker.com', 'customer123')">Customer</button>
+          <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 11px;" onclick="fillSandbox('agent1@tracker.com', 'agent123')">Agent 1</button>
+          <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 11px;" onclick="fillSandbox('agent2@tracker.com', 'agent223')">Agent 2</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    // Redirect if already logged in
+    checkAuthAndRedirect();
+
+    let currentMode = 'login';
+
+    function switchTab(mode) {
+      currentMode = mode;
+      const subtitle = document.getElementById('auth-subtitle');
+      const nameGroup = document.getElementById('group-name');
+      const nameInput = document.getElementById('input-name');
+      const submitBtn = document.getElementById('btn-submit');
+      const errorMsg = document.getElementById('error-message');
+      const successMsg = document.getElementById('success-message');
+      
+      errorMsg.style.display = 'none';
+      successMsg.style.display = 'none';
+
+      document.getElementById('tab-login').classList.remove('active');
+      document.getElementById('tab-register').classList.remove('active');
+      
+      if (mode === 'login') {
+        document.getElementById('tab-login').classList.add('active');
+        subtitle.textContent = 'Sign in to manage your deliveries';
+        nameGroup.style.display = 'none';
+        nameInput.removeAttribute('required');
+        submitBtn.textContent = 'Sign In';
+      } else {
+        document.getElementById('tab-register').classList.add('active');
+        subtitle.textContent = 'Create a customer account to get started';
+        nameGroup.style.display = 'block';
+        nameInput.setAttribute('required', 'true');
+        submitBtn.textContent = 'Create Account';
+      }
+    }
+
+    function fillSandbox(email, password) {
+      document.getElementById('input-email').value = email;
+      document.getElementById('input-password').value = password;
+      switchTab('login');
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('input-email').value;
+      const password = document.getElementById('input-password').value;
+      const name = document.getElementById('input-name').value;
+      
+      const errorMsg = document.getElementById('error-message');
+      const successMsg = document.getElementById('success-message');
+      errorMsg.style.display = 'none';
+      successMsg.style.display = 'none';
+
+      try {
+        if (currentMode === 'login') {
+          const res = await apiFetch('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email, password })
+          });
+          
+          localStorage.setItem('token', res.token);
+          localStorage.setItem('user', JSON.stringify(res.user));
+          
+          successMsg.textContent = 'Login successful! Redirecting...';
+          successMsg.style.display = 'block';
+          
+          setTimeout(() => {
+            if (res.user.role === 'admin') window.location.href = '/admin';
+            else if (res.user.role === 'customer') window.location.href = '/customer';
+            else if (res.user.role === 'agent') window.location.href = '/agent';
+          }, 800);
+        } else {
+          const res = await apiFetch('/api/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({ name, email, password })
+          });
+          
+          successMsg.textContent = 'Registration successful! You can now log in.';
+          successMsg.style.display = 'block';
+          
+          setTimeout(() => {
+            switchTab('login');
+            document.getElementById('input-email').value = email;
+            document.getElementById('input-password').value = '';
+          }, 1500);
+        }
+      } catch (err) {
+        errorMsg.textContent = err.message;
+        errorMsg.style.display = 'block';
+      }
+    }
+  </script>
+</body>
+</html>

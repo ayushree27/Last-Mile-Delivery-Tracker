@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Dashboard - Last-Mile Delivery Tracker</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🚚</div>
+      <span>LastMile Customer</span>
+    </div>
+    <div class="nav-user">
+      <div class="nav-user-info">
+        <span id="header-user-name" class="user-name">Loading...</span>
+        <span id="header-user-role" class="user-role">Customer</span>
+      </div>
+      <button class="btn btn-secondary" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="dashboard-container">
+    <div class="sidebar">
+      <div class="sidebar-link active">📦 My Deliveries</div>
+    </div>
+
+    <div class="main-content">
+      <div class="page-header">
+        <h1 class="page-title">Welcome Back</h1>
+      </div>
+
+      <div class="content-grid">
+        <!-- Main Panel: Order Placement and History -->
+        <div style="display: flex; flex-direction: column; gap: 30px;">
+          <!-- Create Order Card -->
+          <div class="glass-panel" style="padding: 30px;">
+            <h2 style="font-size: 20px; font-weight: 700; margin-bottom: 20px; color: var(--accent);">Create Delivery Order</h2>
+            <form id="order-form" onsubmit="submitOrder(event)">
+              <div class="form-row">
+                <div class="form-group" style="grid-column: span 2;">
+                  <label class="form-label">Pickup Address</label>
+                  <input type="text" id="pickup-address" class="form-input" placeholder="123 Uptown Street" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Pickup Area/ZIP</label>
+                  <select id="pickup-zip" class="form-input" onchange="triggerRateCalculation()" required>
+                    <option value="">Select ZIP</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group" style="grid-column: span 2;">
+                  <label class="form-label">Drop Address</label>
+                  <input type="text" id="drop-address" class="form-input" placeholder="456 Downtown Ave" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Drop Area/ZIP</label>
+                  <select id="drop-zip" class="form-input" onchange="triggerRateCalculation()" required>
+                    <option value="">Select ZIP</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Length (cm)</label>
+                  <input type="number" step="0.1" id="pkg-length" class="form-input" value="10" min="1" oninput="triggerRateCalculation()" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Width (cm)</label>
+                  <input type="number" step="0.1" id="pkg-width" class="form-input" value="10" min="1" oninput="triggerRateCalculation()" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Height (cm)</label>
+                  <input type="number" step="0.1" id="pkg-height" class="form-input" value="10" min="1" oninput="triggerRateCalculation()" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Weight (kg)</label>
+                  <input type="number" step="0.01" id="pkg-weight" class="form-input" value="1.0" min="0.1" oninput="triggerRateCalculation()" required>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Order Type</label>
+                  <select id="order-type" class="form-input" onchange="triggerRateCalculation()" required>
+                    <option value="B2C">B2C (Retail Customer)</option>
+                    <option value="B2B">B2B (Business Delivery)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Payment Mode</label>
+                  <select id="payment-type" class="form-input" onchange="triggerRateCalculation()" required>
+                    <option value="Prepaid">Prepaid (Digital Payment)</option>
+                    <option value="COD">Cash on Delivery (COD)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Scheduled Date</label>
+                  <input type="date" id="scheduled-date" class="form-input" required>
+                </div>
+              </div>
+
+              <!-- Real-time Rate Breakdown Card -->
+              <div id="rate-panel" class="rate-breakout" style="display: none;">
+                <h3 style="font-size: 13px; font-weight: bold; margin-bottom: 10px; color: var(--accent); text-transform: uppercase;">Estimated Pricing Breakout</h3>
+                <div class="breakout-row">
+                  <span>Zones:</span>
+                  <span id="rate-zones">Zone A to Zone B</span>
+                </div>
+                <div class="breakout-row">
+                  <span>Chargeable Weight:</span>
+                  <span id="rate-chargeable-wt">1.0 kg (Volumetric: 0.2 kg)</span>
+                </div>
+                <div class="breakout-row">
+                  <span>Base Weight Charge:</span>
+                  <span id="rate-base-charge">₹0.00</span>
+                </div>
+                <div class="breakout-row">
+                  <span>Excess Weight Charge:</span>
+                  <span id="rate-weight-charge">₹0.00</span>
+                </div>
+                <div class="breakout-row">
+                  <span>COD Surcharge:</span>
+                  <span id="rate-cod-charge">₹0.00</span>
+                </div>
+                <div class="breakout-row total">
+                  <span>Total Delivery Fee:</span>
+                  <span id="rate-total">₹0.00</span>
+                </div>
+              </div>
+
+              <div id="order-error" class="text-danger" style="margin-top: 15px; font-size: 14px; display: none;"></div>
+              
+              <button type="submit" class="btn btn-primary mt-20" style="width: 100%;">Confirm & Place Order</button>
+            </form>
+          </div>
+
+          <!-- Order History Table -->
+          <div class="glass-panel" style="padding: 30px;">
+            <h2 style="font-size: 20px; font-weight: 700; margin-bottom: 20px;">My Order History</h2>
+            <div class="table-container">
+              <table class="custom-table">
+                <thead>
+                  <tr>
+                    <th>Tracking No</th>
+                    <th>To Address</th>
+                    <th>Weight (Chg)</th>
+                    <th>Fee</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="orders-list">
+                  <tr>
+                    <td colspan="6" style="text-align: center; color: var(--text-muted);">Loading orders...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar Panel: Tracking & Rescheduling -->
+        <div style="display: flex; flex-direction: column; gap: 30px;">
+          <!-- Live Details Card -->
+          <div id="tracking-card" class="glass-panel" style="display: none;">
+            <div class="details-section">
+              <div class="details-title">
+                <span>Live Tracker</span>
+                <span id="track-number" class="text-accent">TRKxxxx</span>
+              </div>
+              
+              <div class="details-grid">
+                <div class="details-item">
+                  <label>Pickup From</label>
+                  <span id="track-pickup">Loading...</span>
+                </div>
+                <div class="details-item">
+                  <label>Deliver To</label>
+                  <span id="track-drop">Loading...</span>
+                </div>
+                <div class="details-item">
+                  <label>Assigned Agent</label>
+                  <span id="track-agent">Unassigned</span>
+                </div>
+                <div class="details-item">
+                  <label>Total Charge</label>
+                  <span id="track-charge">₹0.00</span>
+                </div>
+              </div>
+
+              <div id="reschedule-action" style="display: none; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.2); padding: 15px; border-radius: var(--radius-sm); margin-bottom: 20px;">
+                <h4 style="font-size: 14px; font-weight: bold; color: var(--danger); margin-bottom: 5px;">Delivery Attempt Failed</h4>
+                <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 10px;">Reason: <span id="failure-reason" style="font-weight:bold;">-</span></p>
+                <div class="form-group" style="margin-bottom: 10px;">
+                  <label class="form-label" style="font-size: 10px;">New Delivery Date</label>
+                  <input type="date" id="reschedule-date" class="form-input" style="padding: 8px 12px;">
+                </div>
+                <button class="btn btn-danger" style="width:100%; padding: 8px 12px; font-size:12px;" onclick="rescheduleOrder()">Reschedule & Re-assign Agent</button>
+              </div>
+
+              <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--panel-border); padding-bottom: 8px;">Order Timeline</h4>
+              
+              <div id="timeline" class="timeline">
+                <!-- Timeline items go here -->
+              </div>
+            </div>
+          </div>
+          
+          <div id="no-tracking-placeholder" class="glass-panel" style="padding: 40px; text-align: center; color: var(--text-muted);">
+            <div style="font-size: 40px; margin-bottom: 15px;">🔍</div>
+            <p>Select any order from your history list to view live tracking details and status history timeline.</p>
+          </div>
+        </div>
+
+        <!-- Debug Notification Console -->
+        <div class="full-grid-col">
+          <div class="debug-console">
+            <div class="debug-header">
+              <div class="debug-title">
+                <span class="debug-indicator"></span>
+                <span>Console Log / Real-time Customer Notifications (Email & SMS Output)</span>
+              </div>
+            </div>
+            <div id="debug-logs" class="debug-logs">
+              <!-- Logs populated via long-poll/SSE or setInterval mock -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    checkAuthAndRedirect();
+    setupHeader();
+
+    let areasList = [];
+    let selectedOrderId = null;
+
+    // Set default scheduled date to tomorrow
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    document.getElementById('scheduled-date').value = tomorrow.toISOString().split('T')[0];
+    document.getElementById('reschedule-date').min = tomorrow.toISOString().split('T')[0];
+
+    // Load Areas and Zips
+    async function loadAreas() {
+      try {
+        areasList = await apiFetch('/api/areas');
+        const pickupSelect = document.getElementById('pickup-zip');
+        const dropSelect = document.getElementById('drop-zip');
+        
+        areasList.forEach(area => {
+          const opt = `<option value="${area.zip_code}">${area.zip_code} - ${area.area_name} (${area.zone_name})</option>`;
+          pickupSelect.innerHTML += opt;
+          dropSelect.innerHTML += opt;
+        });
+      } catch (err) {
+        console.error("Failed to load areas:", err);
+      }
+    }
+
+    // Trigger Estimation API
+    let calcTimeout;
+    function triggerRateCalculation() {
+      clearTimeout(calcTimeout);
+      calcTimeout = setTimeout(calculateRate, 300);
+    }
+
+    async function calculateRate() {
+      const pickupZip = document.getElementById('pickup-zip').value;
+      const dropZip = document.getElementById('drop-zip').value;
+      const length = document.getElementById('pkg-length').value;
+      const width = document.getElementById('pkg-width').value;
+      const height = document.getElementById('pkg-height').value;
+      const actualWeight = document.getElementById('pkg-weight').value;
+      const orderType = document.getElementById('order-type').value;
+      const paymentType = document.getElementById('payment-type').value;
+      
+      const ratePanel = document.getElementById('rate-panel');
+      const orderError = document.getElementById('order-error');
+
+      if (!pickupZip || !dropZip || !length || !width || !height || !actualWeight) {
+        ratePanel.style.display = 'none';
+        return;
+      }
+
+      try {
+        orderError.style.display = 'none';
+        const res = await apiFetch('/api/customer/orders/calculate', {
+          method: 'POST',
+          body: JSON.stringify({
+            pickupZip, dropZip, length, width, height, actualWeight, orderType, paymentType
+          })
+        });
+
+        document.getElementById('rate-zones').textContent = `${res.pickupZone} ➔ ${res.dropZone} (${res.isInterZone ? 'Inter-Zone' : 'Intra-Zone'})`;
+        document.getElementById('rate-chargeable-wt').textContent = `${res.chargeableWeight.toFixed(2)} kg (Actual: ${parseFloat(actualWeight).toFixed(2)}kg, Volumetric: ${res.volumetricWeight.toFixed(2)}kg)`;
+        document.getElementById('rate-base-charge').textContent = `₹${res.baseCharge.toFixed(2)}`;
+        document.getElementById('rate-weight-charge').textContent = `₹${res.weightCharge.toFixed(2)}`;
+        document.getElementById('rate-cod-charge').textContent = `₹${res.codCharge.toFixed(2)}`;
+        document.getElementById('rate-total').textContent = `₹${res.totalCharge.toFixed(2)}`;
+        
+        ratePanel.style.display = 'block';
+      } catch (err) {
+        orderError.textContent = err.message;
+        orderError.style.display = 'block';
+        ratePanel.style.display = 'none';
+      }
+    }
+
+    // Submit new Order
+    async function submitOrder(e) {
+      e.preventDefault();
+      const pickupAddress = document.getElementById('pickup-address').value;
+      const pickupZip = document.getElementById('pickup-zip').value;
+      const dropAddress = document.getElementById('drop-address').value;
+      const dropZip = document.getElementById('drop-zip').value;
+      const length = document.getElementById('pkg-length').value;
+      const width = document.getElementById('pkg-width').value;
+      const height = document.getElementById('pkg-height').value;
+      const actualWeight = document.getElementById('pkg-weight').value;
+      const orderType = document.getElementById('order-type').value;
+      const paymentType = document.getElementById('payment-type').value;
+      const scheduledDeliveryDate = document.getElementById('scheduled-date').value;
+
+      const orderError = document.getElementById('order-error');
+      orderError.style.display = 'none';
+
+      try {
+        const res = await apiFetch('/api/customer/orders', {
+          method: 'POST',
+          body: JSON.stringify({
+            pickupAddress, pickupZip, dropAddress, dropZip,
+            length, width, height, actualWeight,
+            orderType, paymentType, scheduledDeliveryDate
+          })
+        });
+
+        // Reset Form
+        document.getElementById('order-form').reset();
+        document.getElementById('rate-panel').style.display = 'none';
+        
+        // Reload history
+        loadOrders();
+        
+        // Show success / track the new order
+        trackOrder(res.orderId);
+      } catch (err) {
+        orderError.textContent = err.message;
+        orderError.style.display = 'block';
+      }
+    }
+
+    // Load User Orders
+    async function loadOrders() {
+      try {
+        const orders = await apiFetch('/api/customer/orders');
+        const listContainer = document.getElementById('orders-list');
+        listContainer.innerHTML = '';
+
+        if (orders.length === 0) {
+          listContainer.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No orders found. Create your first delivery order above!</td></tr>';
+          return;
+        }
+
+        orders.forEach(order => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td><strong class="text-accent">${order.tracking_number}</strong></td>
+            <td><span style="font-size:12px; color:var(--text-secondary);">${order.drop_address}</span></td>
+            <td>${order.chargeable_weight.toFixed(1)} kg</td>
+            <td>₹${order.total_charge.toFixed(2)}</td>
+            <td><span class="status-pill status-${order.status.toLowerCase().replace(/ /g, '-')}">${order.status}</span></td>
+            <td><button class="btn btn-secondary" style="padding: 6px 12px; font-size:12px;" onclick="trackOrder(${order.id})">Details</button></td>
+          `;
+          listContainer.appendChild(row);
+        });
+      } catch (err) {
+        console.error("Failed to load orders:", err);
+      }
+    }
+
+    // View Order Live Tracking Info
+    async function trackOrder(orderId) {
+      selectedOrderId = orderId;
+      document.getElementById('no-tracking-placeholder').style.display = 'none';
+      const trackingCard = document.getElementById('tracking-card');
+      trackingCard.style.display = 'block';
+
+      try {
+        const { order, timeline } = await apiFetch(`/api/customer/orders/${orderId}`, {
+          method: 'GET'
+        });
+
+        document.getElementById('track-number').textContent = order.tracking_number;
+        document.getElementById('track-pickup').textContent = `${order.pickup_address} (${order.pickup_zip})`;
+        document.getElementById('track-drop').textContent = `${order.drop_address} (${order.drop_zip})`;
+        document.getElementById('track-agent').textContent = order.agent_name || 'Searching for Agent...';
+        document.getElementById('track-charge').textContent = `₹${order.total_charge.toFixed(2)}`;
+
+        // Handle Reschedule Section
+        const rescheduleSec = document.getElementById('reschedule-action');
+        if (order.status === 'Failed') {
+          rescheduleSec.style.display = 'block';
+          document.getElementById('failure-reason').textContent = order.failure_reason || 'Unknown failure';
+        } else {
+          rescheduleSec.style.display = 'none';
+        }
+
+        // Timeline populate
+        const timelineContainer = document.getElementById('timeline');
+        timelineContainer.innerHTML = '';
+
+        timeline.forEach(event => {
+          const item = document.createElement('div');
+          item.className = 'timeline-item';
+          item.innerHTML = `
+            <span class="timeline-time">${formatDate(event.created_at)}</span>
+            <div class="timeline-status">${event.status}</div>
+            <div class="timeline-desc">${event.notes}</div>
+          `;
+          timelineContainer.appendChild(item);
+        });
+
+      } catch (err) {
+        console.error("Failed to track order:", err);
+      }
+    }
+
+    // Reschedule flow
+    async function rescheduleOrder() {
+      const dateVal = document.getElementById('reschedule-date').value;
+      if (!dateVal) {
+        alert("Please select a valid reschedule delivery date.");
+        return;
+      }
+
+      try {
+        const res = await apiFetch(`/api/customer/orders/${selectedOrderId}/reschedule`, {
+          method: 'POST',
+          body: JSON.stringify({ scheduledDeliveryDate: dateVal })
+        });
+        
+        alert(res.message + (res.autoAssigned ? ` Auto-assigned to nearest agent: ${res.assignedAgent.name}` : " Waiting for available agent."));
+        
+        loadOrders();
+        trackOrder(selectedOrderId);
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // Startup Init
+    async function init() {
+      await loadAreas();
+      await loadOrders();
+      initDebugConsole();
+    }
+
+    init();
+  </script>
+</body>
+</html>
